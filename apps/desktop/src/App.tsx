@@ -22,6 +22,24 @@ export default function App() {
   const chromeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === "l") { event.preventDefault(); addressRef.current?.focus(); }
+      if (key === "t") { event.preventDefault(); void window.browzer.newTab(); }
+      if (key === "w" && tabs.length) { event.preventDefault(); const active = tabs.find(tab => tab.active); if (active) void window.browzer.closeTab(active.id); }
+      if (key === "f") { event.preventDefault(); const query = window.prompt("Find in page"); if (query) void window.browzer.find(query); else void window.browzer.stopFind(); }
+      if (key === "+" || key === "=") { event.preventDefault(); void window.browzer.getZoom().then(value => window.browzer.zoom(value + 0.1)); }
+      if (key === "-") { event.preventDefault(); void window.browzer.getZoom().then(value => window.browzer.zoom(value - 0.1)); }
+      if (key === "0") { event.preventDefault(); void window.browzer.zoom(1); }
+      if (event.shiftKey && key === "i") { event.preventDefault(); void window.browzer.devtools(); }
+      if (key === "p") { event.preventDefault(); void window.browzer.print(); }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [tabs]);
+
+  useEffect(() => {
     const stopState = window.browzer.onState(next => { setState(next); setAddress(next.url || ""); });
     const stopTabs = window.browzer.onTabs(setTabs);
     const stopDownloads = window.browzer.onDownloads(setDownloads);
@@ -128,6 +146,16 @@ export default function App() {
       </div>}
       {panel === "settings" && <div className="settings-content">
         <p>Site permissions are denied by default. Web content runs in an isolated Chromium process.</p>
+        <button className="settings-action" onClick={() => { const query = window.prompt("Find in page"); if (query) void window.browzer.find(query); else void window.browzer.stopFind(); }}>Find in page · Ctrl+F</button>
+        <button className="settings-action" onClick={() => void window.browzer.getZoom().then(value => window.browzer.zoom(value + 0.1))}>Zoom in · Ctrl++</button>
+        <button className="settings-action" onClick={() => void window.browzer.getZoom().then(value => window.browzer.zoom(value - 0.1))}>Zoom out · Ctrl+-</button>
+        <button className="settings-action" onClick={() => void window.browzer.zoom(1)}>Reset zoom · Ctrl+0</button>
+        <button className="settings-action" onClick={() => void window.browzer.duplicateTab()}>Duplicate current tab</button>
+        <button className="settings-action" onClick={() => void window.browzer.savePage().then(ok => setNotice(ok ? "Page saved." : "Save cancelled."))}>Save page as HTML</button>
+        <button className="settings-action" onClick={() => void window.browzer.print()}>Print page · Ctrl+P</button>
+        <button className="settings-action" onClick={() => void window.browzer.devtools()}>Developer tools · Ctrl+Shift+I</button>
+        <button className="settings-action" onClick={() => void window.browzer.fullscreen()}>Toggle fullscreen</button>
+        <button className="settings-action" onClick={() => void window.browzer.mute(true)}>Mute current tab</button>
         <button className="settings-action" onClick={async () => { await window.browzer.clearData(); setNotice("Cookies, site storage and cache cleared."); setPanel(null); }}>Clear cookies, site storage & cache</button>
         <button className="panel-danger" onClick={async () => { await window.browzer.clearHistory(); setHistory([]); setNotice("Browsing history cleared."); }}>Clear browsing history</button>
         <small>Downloads and bookmarks are kept when browsing data is cleared.</small>
