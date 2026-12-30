@@ -1,64 +1,78 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, RotateCw, Home, ShieldCheck, Star, Download, History, Settings, Search, Plus, X, Globe, LockKeyhole } from "lucide-react";
+import { ArrowLeft, ArrowRight, RotateCw, Home, ShieldCheck, Star, Download, History, Settings, Search, Plus, X, Globe, LockKeyhole, Bookmark, Trash2, ExternalLink, Clock3 } from "lucide-react";
 
 type BrowserState = { url: string; title: string; loading: boolean; canGoBack: boolean; canGoForward: boolean };
-type Tab = { id: number; title: string; url: string };
-
+type Tab = { id: number; title: string; url: string; active: boolean };
+type BookmarkItem = { id: number; title: string; url: string };
+type HistoryItem = { title: string; url: string; visitedAt: number };
+type DownloadItem = { id: number; filename: string; path: string; url: string; state: string; received: number; total: number };
+type Panel = "bookmarks" | "history" | "downloads" | "settings" | null;
 const HOME = "https://www.google.com";
 
 export default function App() {
   const [state, setState] = useState<BrowserState>({ url: HOME, title: "Google", loading: true, canGoBack: false, canGoForward: false });
   const [address, setAddress] = useState(HOME);
-  const [tabs, setTabs] = useState<Tab[]>([{ id: 1, title: "New tab", url: HOME }]);
-  const [activeTab, setActiveTab] = useState(1);
-  const [showSettings, setShowSettings] = useState(false);
+  const [tabs, setTabs] = useState<Tab[]>([]);
+  const [bookmarks, setBookmarks] = useState<BookmarkItem[]>([]);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [downloads, setDownloads] = useState<DownloadItem[]>([]);
+  const [panel, setPanel] = useState<Panel>(null);
   const [notice, setNotice] = useState("");
   const addressRef = useRef<HTMLInputElement>(null);
   const chromeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const stopState = window.browzer.onState(next => {
-      setState(next);
-      setAddress(next.url || "");
-      setTabs(current => current.map(tab => tab.id === activeTab ? { ...tab, title: next.title || "Loading…", url: next.url || HOME } : tab));
-    });
+    const stopState = window.browzer.onState(next => { setState(next); setAddress(next.url || ""); });
+    const stopTabs = window.browzer.onTabs(setTabs);
+    const stopDownloads = window.browzer.onDownloads(setDownloads);
     const stopError = window.browzer.onError(message => setNotice(`Unable to load page: ${message}`));
-    return () => { stopState(); stopError(); };
-  }, [activeTab]);
+    void window.browzer.listBookmarks().then(setBookmarks);
+    void window.browzer.listHistory().then(setHistory);
+    void window.browzer.listDownloads().then(setDownloads);
+    return () => { stopState(); stopTabs(); stopDownloads(); stopError(); };
+  }, []);
 
   const updateBounds = useCallback(() => {
     const el = chromeRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    window.browzer.setBounds({ x: 0, y: Math.round(rect.bottom), width: window.innerWidth, height: Math.max(100, window.innerHeight - rect.bottom) });
+    window.browzer.setBounds({ x: 0, y: Math.round(rect.bottom), width: window.innerWidth, height: Math.max(100, window.innerHeight - rect.bottom - 22) });
   }, []);
-
   useEffect(() => {
     updateBounds();
     const observer = new ResizeObserver(updateBounds);
     if (chromeRef.current) observer.observe(chromeRef.current);
     window.addEventListener("resize", updateBounds);
     return () => { observer.disconnect(); window.removeEventListener("resize", updateBounds); };
-  }, [updateBounds]);
+  }, [updateBounds, panel]);
 
   const navigate = (value = address) => {
     const target = value.trim();
     if (!target) return;
-    setNotice("");
+    setNotice(""); setPanel(null);
     void window.browzer.navigate(target);
     addressRef.current?.blur();
   };
-  const newTab = () => {
-    const id = Date.now();
-    setTabs(current => [...current, { id, title: "New tab", url: HOME }]);
-    setActiveTab(id);
-    void window.browzer.home();
+  const current = tabs.find(tab => tab.active);
+  const isBookmarked = bookmarks.some(item => item.url === state.url);
+  const toggleBookmark = async () => {
+    if (!state.url.startsWith("http")) return;
+    if (isBookmarked) {
+      const item = bookmarks.find(b => b.url === state.url);
+      if (item) await window.browzer.removeBookmark(item.id);
+      setBookmarks(await window.browzer.listBookmarks());
+    } else {
+      await window.browzer.addBookmark({ title: state.title || state.url, url: state.url });
+      setBookmarks(await window.browzer.listBookmarks());
+      setNotice("Bookmark saved.");
+    }
   };
-  const closeTab = (id: number) => {
-    if (tabs.length === 1) { setTabs([{ id: 1, title: "New tab", url: HOME }]); setActiveTab(1); void window.browzer.home(); return; }
-    const next = tabs.filter(tab => tab.id !== id);
-    setTabs(next);
-    if (activeTab === id) setActiveTab(next[next.length - 1].id);
+  const openPanel = async (next: Panel) => {
+    const value = panel === next ? null : next;
+    setPanel(value);
+    if (value === "bookmarks") setBookmarks(await window.browzer.listBookmarks());
+    if (value === "history") setHistory(await window.browzer.listHistory());
+    if (value === "downloads") setDownloads(await window.browzer.listDownloads());
   };
 
   return <div className="app-shell">
@@ -70,10 +84,10 @@ export default function App() {
       </div>
       <div className="tabs-row">
         <div className="tabs">
-          {tabs.map(tab => <button key={tab.id} className={`tab ${activeTab === tab.id ? "active" : ""}`} onClick={() => setActiveTab(tab.id)} title={tab.title}>
-            <Globe size={13}/><span>{tab.title}</span><i onClick={event => { event.stopPropagation(); closeTab(tab.id); }}><X size={13}/></i>
+          {tabs.map(tab => <button key={tab.id} className={`tab ${tab.active ? "active" : ""}`} onClick={() => void window.browzer.activateTab(tab.id)} title={tab.title}>
+            <Globe size={13}/><span>{tab.title}</span><i onClick={event => { event.stopPropagation(); void window.browzer.closeTab(tab.id); }}><X size={13}/></i>
           </button>)}
-          <button className="icon-button add-tab" onClick={newTab} aria-label="New tab"><Plus size={16}/></button>
+          <button className="icon-button add-tab" onClick={() => void window.browzer.newTab()} aria-label="New tab"><Plus size={16}/></button>
         </div>
       </div>
       <div className="toolbar">
@@ -89,21 +103,37 @@ export default function App() {
           <button type="submit" aria-label="Search"><Search size={16}/></button>
         </form>
         <div className="toolbar-actions">
-          <button className="icon-button" onClick={() => setNotice("Bookmarks are coming in the next milestone.")} title="Bookmarks"><Star size={16}/></button>
-          <button className="icon-button" onClick={() => setNotice("Downloads are coming in the next milestone.")} title="Downloads"><Download size={16}/></button>
-          <button className="icon-button" onClick={() => setNotice("History management is coming in the next milestone.")} title="History"><History size={16}/></button>
-          <button className="icon-button" onClick={() => setShowSettings(value => !value)} title="Settings"><Settings size={16}/></button>
+          <button className={`icon-button ${isBookmarked ? "selected" : ""}`} onClick={() => void toggleBookmark()} title="Save bookmark"><Star size={16} fill={isBookmarked ? "currentColor" : "none"}/></button>
+          <button className={`icon-button ${panel === "bookmarks" ? "selected" : ""}`} onClick={() => void openPanel("bookmarks")} title="Bookmarks"><Bookmark size={16}/></button>
+          <button className={`icon-button ${panel === "downloads" ? "selected" : ""}`} onClick={() => void openPanel("downloads")} title="Downloads"><Download size={16}/></button>
+          <button className={`icon-button ${panel === "history" ? "selected" : ""}`} onClick={() => void openPanel("history")} title="History"><History size={16}/></button>
+          <button className={`icon-button ${panel === "settings" ? "selected" : ""}`} onClick={() => void openPanel("settings")} title="Settings"><Settings size={16}/></button>
         </div>
       </div>
     </header>
     {notice && <div className="notice" role="status">{notice}<button onClick={() => setNotice("")}><X size={14}/></button></div>}
-    {showSettings && <section className="settings-popover">
-      <div className="settings-heading"><strong>Privacy & settings</strong><button className="icon-button" onClick={() => setShowSettings(false)}><X size={15}/></button></div>
-      <p>Your browsing data is stored locally in this desktop profile.</p>
-      <button className="settings-action" onClick={async () => { await window.browzer.clearData(); setNotice("Cookies, site storage and cache cleared."); setShowSettings(false); }}>Clear browsing data</button>
-      <small>Private browsing and sync are not available in this early build.</small>
-    </section>}
+    {panel && <aside className="side-panel">
+      <div className="panel-heading">
+        <strong>{panel === "bookmarks" ? "Bookmarks" : panel === "history" ? "Browsing history" : panel === "downloads" ? "Downloads" : "Privacy & settings"}</strong>
+        <button className="icon-button" onClick={() => setPanel(null)}><X size={15}/></button>
+      </div>
+      {panel === "bookmarks" && <div className="panel-list">{bookmarks.length === 0 && <p className="empty">Your saved bookmarks will appear here.</p>}
+        {bookmarks.map(item => <div className="panel-item" key={item.id}><button className="item-open" onClick={() => navigate(item.url)}><Bookmark size={14}/><span><b>{item.title}</b><small>{item.url}</small></span></button><button className="item-remove" onClick={async () => { await window.browzer.removeBookmark(item.id); setBookmarks(await window.browzer.listBookmarks()); }}><Trash2 size={14}/></button></div>)}
+      </div>}
+      {panel === "history" && <><div className="panel-list">{history.length === 0 && <p className="empty">No browsing history yet.</p>}
+        {history.map((item, index) => <button className="history-item" key={index} onClick={() => navigate(item.url)}><Clock3 size={14}/><span><b>{item.title}</b><small>{new Date(item.visitedAt).toLocaleString()} · {item.url}</small></span></button>)}
+      </div><button className="panel-danger" onClick={async () => { await window.browzer.clearHistory(); setHistory([]); }}>Clear history</button></>}
+      {panel === "downloads" && <div className="panel-list">{downloads.length === 0 && <p className="empty">Downloads will appear here when a website provides a file.</p>}
+        {downloads.map(item => <button className="history-item" key={item.id} onClick={() => item.state === "completed" && void window.browzer.openDownload(item.id)}><Download size={14}/><span><b>{item.filename}</b><small>{item.state} · {item.total ? Math.round(item.received / item.total * 100) + "%" : "Preparing"}</small></span></button>)}
+      </div>}
+      {panel === "settings" && <div className="settings-content">
+        <p>Site permissions are denied by default. Web content runs in an isolated Chromium process.</p>
+        <button className="settings-action" onClick={async () => { await window.browzer.clearData(); setNotice("Cookies, site storage and cache cleared."); setPanel(null); }}>Clear cookies, site storage & cache</button>
+        <button className="panel-danger" onClick={async () => { await window.browzer.clearHistory(); setHistory([]); setNotice("Browsing history cleared."); }}>Clear browsing history</button>
+        <small>Downloads and bookmarks are kept when browsing data is cleared.</small>
+      </div>}
+    </aside>}
     <main className="page-area" aria-label="Web page viewport"/>
-    <footer className="status-bar"><span>{state.loading ? "Loading page…" : "Ready"}</span><span>{state.url.startsWith("https:") ? "HTTPS connection" : "Web content"}</span></footer>
+    <footer className="status-bar"><span>{state.loading ? "Loading page…" : "Ready"}{current ? ` · ${current.title}` : ""}</span><span>{state.url.startsWith("https:") ? "HTTPS connection" : "Web content"}</span></footer>
   </div>;
 }
