@@ -1,48 +1,56 @@
 # Browzer
 
-**Browzer** is a cross-platform web browser project for Windows and Android.
+**Browse Beyond Limits.**
 
-> Browse Beyond Limits.
+Browzer is an early-stage cross-platform browser project targeting Windows and Android.
 
-## Platforms
+## Applications
 
-- **Windows:** Electron + Chromium, React, TypeScript.
-- **Android:** Native Android application using Kotlin and Android System WebView.
+| Platform | Technology | Current scope |
+| --- | --- | --- |
+| Windows | Electron + Chromium, React, TypeScript | Browser shell, isolated web-content view, address/search navigation, back/forward/reload, local profile data clearing |
+| Android | Kotlin + Android System WebView | Native browser screen, address/search navigation, back/forward/reload, WebView state restoration |
 
-The two applications share product principles and visual language, while using the platform's native browser engine.
+The applications share a product identity but use their platform's browser engine.
 
-## Planned capabilities
-
-- Multi-tab browsing and tab restoration
-- Address bar with URL navigation and search
-- Bookmarks and browsing history
-- Downloads
-- Private browsing sessions
-- Site permissions and clearable browsing data
-- Light and dark themes
-- Accessible keyboard and touch interactions
-- Optional encrypted sync (planned; not enabled in the initial scaffold)
-
-## Repository layout
+## Repository structure
 
 ```
 apps/
-  desktop/       Windows desktop browser
-  android/       Android browser
-docs/            Architecture and development notes
+  desktop/       Windows desktop application
+  android/       Native Android application
+docs/            Architecture and build instructions
+.github/
+  workflows/     Windows and Android build pipelines
 ```
+
+## Development
+
+See [Build instructions](docs/BUILDING.md), [Architecture](docs/ARCHITECTURE.md), and [Development notes](docs/DEVELOPMENT.md).
+
+### Windows
+
+```bash
+npm install
+npm run dev
+npm run build
+npm run dist:win
+```
+
+### Android
+
+Open `apps/android` in Android Studio, sync Gradle, and run the `app` configuration.
 
 ## Status
 
-Early development. This repository starts with the product architecture and project conventions. Features are added incrementally and must be tested on their target platforms before being described as production-ready.
+This is an initial functional foundation, not a production-ready browser release. The desktop tab strip is currently a prototype over a single active browser view. Android currently uses one WebView session. Bookmarks, full multi-tab isolation, download management, private sessions, sync, release signing, and comprehensive automated tests remain to be implemented.
 
-## Security principles
+## Security
 
-- Never disable Chromium or WebView security features to make a site work.
-- Keep Electron renderer processes sandboxed and enable context isolation.
-- Do not expose Node.js APIs directly to web content.
-- Validate navigation and external protocols.
-- Treat downloads, permissions, and private sessions as security-sensitive.
-- Do not claim private mode makes a user anonymous to websites or network operators.
+- Electron uses context isolation, disabled Node integration, sandboxed renderer processes, and a separate Chromium WebContentsView.
+- Android disables file/content access and blocks mixed content.
+- Non-HTTP(S) navigation is rejected by the initial navigation policy.
+- Site permission prompts are denied by default on desktop.
+- Private browsing is not implemented; normal browser activity should not be considered anonymous.
 
-See [Architecture](docs/ARCHITECTURE.md) and [Development](docs/DEVELOPMENT.md).
+Contributions should include tests and must not weaken platform browser security defaults.
