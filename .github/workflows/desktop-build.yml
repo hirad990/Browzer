@@ -1,0 +1,26 @@
+name: Desktop build
+on:
+  push:
+    branches: [main]
+    paths: ["apps/desktop/**", "package.json", ".github/workflows/desktop-build.yml"]
+  pull_request:
+    paths: ["apps/desktop/**", "package.json"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      - run: npm run build
+      - run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browzer-windows-installer
+          path: apps/desktop/release/*.exe
+          if-no-files-found: error
