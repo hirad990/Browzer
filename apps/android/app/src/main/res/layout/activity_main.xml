@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical" android:background="#0B0D12"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingHorizontal="14dp" android:paddingVertical="10dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content">
+        <TextView android:text="Browzer" android:textColor="#FFFFFF" android:textStyle="bold"
+            android:textSize="19sp" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content"/>
+        <ImageButton android:id="@+id/backButton" android:src="@android:drawable/ic_media_previous"
+            android:contentDescription="Back" android:background="?attr/selectableItemBackgroundBorderless"
+            android:tint="#FFFFFF" android:layout_width="40dp" android:layout_height="40dp"/>
+        <ImageButton android:id="@+id/forwardButton" android:src="@android:drawable/ic_media_next"
+            android:contentDescription="Forward" android:background="?attr/selectableItemBackgroundBorderless"
+            android:tint="#FFFFFF" android:layout_width="40dp" android:layout_height="40dp"/>
+        <ImageButton android:id="@+id/reloadButton" android:src="@android:drawable/ic_popup_sync"
+            android:contentDescription="Reload" android:background="?attr/selectableItemBackgroundBorderless"
+            android:tint="#FFFFFF" android:layout_width="40dp" android:layout_height="40dp"/>
+    </LinearLayout>
+    <LinearLayout android:orientation="horizontal" android:gravity="center_vertical"
+        android:layout_marginHorizontal="12dp" android:layout_marginBottom="8dp"
+        android:paddingHorizontal="12dp" android:background="#1B202B"
+        android:layout_width="match_parent" android:layout_height="48dp">
+        <EditText android:id="@+id/addressBar" android:singleLine="true"
+            android:imeOptions="actionGo" android:inputType="textUri"
+            android:hint="Search or enter address" android:textColor="#FFFFFF"
+            android:textColorHint="#8993A6" android:background="@android:color/transparent"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"/>
+        <ImageButton android:id="@+id/goButton" android:src="@android:drawable/ic_media_play"
+            android:contentDescription="Go" android:background="?attr/selectableItemBackgroundBorderless"
+            android:tint="#9AAEFF" android:layout_width="40dp" android:layout_height="40dp"/>
+    </LinearLayout>
+    <ProgressBar android:id="@+id/progressBar" style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent" android:layout_height="2dp"
+        android:visibility="gone" android:indeterminate="true"/>
+    <WebView android:id="@+id/webView" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1"/>
+</LinearLayout>
