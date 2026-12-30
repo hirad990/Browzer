@@ -32,6 +32,7 @@ declare global {
       clearHistory(): Promise<boolean>;
       listDownloads(): Promise<BrowzerDownload[]>;
       openDownload(id: number): Promise<void>;
+      downloadAction(id: number, action: "pause" | "resume" | "cancel"): Promise<boolean>;
       clearData(): Promise<boolean>;
       onState(callback: (state: BrowzerState) => void): () => void;
       onTabs(callback: (tabs: BrowzerTab[]) => void): () => void;
