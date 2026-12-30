@@ -1,0 +1,1 @@
+Electron main and preload TypeScript are compiled separately into dist-electron. Keep privileged APIs in the main process and expose only narrow, validated methods through preload.
