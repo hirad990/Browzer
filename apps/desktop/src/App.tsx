@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, RotateCw, Home, ShieldCheck, Star, Download, History, Settings, Search, Plus, X, Globe, LockKeyhole, Bookmark, Trash2, ExternalLink, Clock3 } from "lucide-react";
+import { ArrowLeft, ArrowRight, RotateCw, Home, ShieldCheck, Star, Download, History, Settings, Search, Plus, X, Globe, LockKeyhole, Bookmark, Trash2, Clock3 } from "lucide-react";
 
 type BrowserState = { url: string; title: string; loading: boolean; canGoBack: boolean; canGoForward: boolean };
 type Tab = { id: number; title: string; url: string; active: boolean };
