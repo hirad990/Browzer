@@ -14,6 +14,14 @@ Browzer is a cross-platform browser project for Windows and Android, built aroun
 | Bookmarks | Persistent local profile | Persistent local preferences |
 | Browsing history | Persistent local profile, clearable | Persistent local preferences, clearable |
 | Downloads | Download manager with progress and open-file action | Android DownloadManager integration |
+| Find in page | Chromium find-in-page | Not yet implemented |
+| Page zoom | Per-tab zoom, bounded from 50% to 200% | Not yet implemented |
+| Developer tools | Toggle Chromium DevTools | Not applicable |
+| Print page | Native print dialog | Not yet implemented |
+| Save page | Save complete page as HTML | Not yet implemented |
+| Duplicate tab | Clone current URL into a new tab | Not yet implemented |
+| Mute tab | Mute current page audio | Not yet implemented |
+| Fullscreen | Toggle application fullscreen | Android system fullscreen only |
 | Privacy controls | Clear cookies, site storage and cache | WebView defaults; no dedicated clear-data UI yet |
 | Site permissions | Denied by default | WebView/platform defaults |
 | Browser sync | Not implemented | Not implemented |
@@ -64,3 +72,19 @@ Open `apps/android` in Android Studio, sync Gradle, and run the `app` configurat
 - Private browsing, cross-device sync, signed production releases, and comprehensive automated browser tests are not yet implemented.
 
 Browzer is an actively developed project. A successful CI build verifies compilation and packaging, but does not replace real-device testing or a full security review.
+
+
+## Advanced desktop controls
+
+The desktop build exposes additional actions from the Settings panel: find in page, zoom in/out/reset, duplicate tab, save page as HTML, print, Developer Tools, fullscreen, and mute current tab.
+
+Keyboard shortcuts:
+- Ctrl+L: focus address bar
+- Ctrl+T: new tab
+- Ctrl+W: close active tab
+- Ctrl+F: find in page
+- Ctrl++ / Ctrl+- / Ctrl+0: zoom controls
+- Ctrl+P: print
+- Ctrl+Shift+I: Developer Tools
+
+The requested 400-feature target is a development goal, not a claim that 400 features are already implemented. The platform columns above distinguish implemented work from items still pending on each platform.
