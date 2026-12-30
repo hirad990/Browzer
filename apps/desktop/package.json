@@ -1,6 +1,6 @@
 {
   "name": "@browzer/desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "main": "dist-electron/main.js",
@@ -14,6 +14,7 @@
     "dist:win": "npm run build && electron-builder --win nsis"
   },
   "dependencies": {
+    "electron": "33.2.1",
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
@@ -24,7 +25,6 @@
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.2",
-    "electron": "^33.2.1",
     "electron-builder": "^25.1.8",
     "typescript": "~5.7.2",
     "vite": "^6.0.7",
@@ -33,6 +33,7 @@
   "build": {
     "appId": "com.glide.browzer",
     "productName": "Browzer",
+    "electronVersion": "33.2.1",
     "directories": { "output": "release" },
     "files": ["dist/**/*", "dist-electron/**/*", "package.json"],
     "win": { "target": ["nsis"], "artifactName": "Browzer-Setup-${version}.${ext}" },
