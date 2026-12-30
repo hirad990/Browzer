@@ -17,6 +17,7 @@ type DownloadEntry = { id: number; filename: string; path: string; url: string; 
 const bookmarks: Bookmark[] = [];
 const historyItems: HistoryEntry[] = [];
 const downloads: DownloadEntry[] = [];
+const activeDownloads = new Map<number, { pause: () => void; resume: () => void; cancel: () => void }>();
 let dataFile = "";
 
 function normalizeAddress(input: string): string {
@@ -178,6 +179,15 @@ ipcMain.handle("browser:bookmarks:remove", async (_event, id: number) => {
 ipcMain.handle("browser:history:list", () => [...historyItems].reverse().slice(0, 500));
 ipcMain.handle("browser:history:clear", async () => { historyItems.splice(0); await persist(); return true; });
 ipcMain.handle("browser:downloads:list", () => [...downloads].reverse());
+ipcMain.handle("browser:downloads:action", (_event, id: number, action: string) => {
+  if (!Number.isSafeInteger(id) || !["pause", "resume", "cancel"].includes(action)) return false;
+  const download = activeDownloads.get(id);
+  if (!download) return false;
+  if (action === "pause") download.pause();
+  else if (action === "resume") download.resume();
+  else { download.cancel(); activeDownloads.delete(id); }
+  return true;
+});
 ipcMain.handle("browser:downloads:open", (_event, id: number) => {
   const item = downloads.find(d => d.id === id);
   if (item?.path) return shell.openPath(item.path);
@@ -197,6 +207,7 @@ app.whenReady().then(async () => {
     const filePath = path.join(app.getPath("downloads"), item.getFilename());
     const entry: DownloadEntry = { id, filename: item.getFilename(), path: filePath, url: item.getURL(), state: "progressing", received: 0, total: item.getTotalBytes() };
     downloads.push(entry);
+    activeDownloads.set(id, { pause: () => item.pause(), resume: () => item.resume(), cancel: () => item.cancel() });
     item.setSavePath(filePath);
     item.on("updated", () => {
       entry.received = item.getReceivedBytes();
@@ -205,6 +216,7 @@ app.whenReady().then(async () => {
       win?.webContents.send("browser:downloads", [...downloads].reverse());
     });
     item.once("done", (_event, state) => {
+      activeDownloads.delete(id);
       entry.state = state;
       win?.webContents.send("browser:downloads", [...downloads].reverse());
     });
