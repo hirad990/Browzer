@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld("browzer", {
   clearHistory: () => ipcRenderer.invoke("browser:history:clear"),
   listDownloads: (): Promise<DownloadEntry[]> => ipcRenderer.invoke("browser:downloads:list"),
   openDownload: (id: number) => ipcRenderer.invoke("browser:downloads:open", id),
+  downloadAction: (id: number, action: "pause" | "resume" | "cancel") => ipcRenderer.invoke("browser:downloads:action", id, action),
   clearData: () => ipcRenderer.invoke("browser:clear-data"),
   onState: (callback: (state: BrowserState) => void) => { const listener = (_: Electron.IpcRendererEvent, value: BrowserState) => callback(value); ipcRenderer.on("browser:state", listener); return () => ipcRenderer.removeListener("browser:state", listener); },
   onTabs: (callback: (tabs: BrowserTab[]) => void) => { const listener = (_: Electron.IpcRendererEvent, value: BrowserTab[]) => callback(value); ipcRenderer.on("browser:tabs", listener); return () => ipcRenderer.removeListener("browser:tabs", listener); },
@@ -40,7 +41,7 @@ declare global {
     setBounds(bounds: { x: number; y: number; width: number; height: number }): Promise<void>;
     newTab(url?: string): Promise<number>; activateTab(id: number): Promise<void>; closeTab(id: number): Promise<void>;
     listBookmarks(): Promise<Bookmark[]>; addBookmark(item: { title: string; url: string }): Promise<boolean>; removeBookmark(id: number): Promise<boolean>;
-    listHistory(): Promise<any[]>; clearHistory(): Promise<boolean>; listDownloads(): Promise<DownloadEntry[]>; openDownload(id: number): Promise<void>;
+    listHistory(): Promise<any[]>; clearHistory(): Promise<boolean>; listDownloads(): Promise<DownloadEntry[]>; openDownload(id: number): Promise<void>; downloadAction(id: number, action: "pause" | "resume" | "cancel"): Promise<boolean>;
     clearData(): Promise<boolean>;
     onState(callback: (state: BrowserState) => void): () => void; onTabs(callback: (tabs: BrowserTab[]) => void): () => void;
     onDownloads(callback: (items: DownloadEntry[]) => void): () => void; onError(callback: (message: string) => void): () => void;
