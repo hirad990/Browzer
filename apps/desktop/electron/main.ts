@@ -145,6 +145,16 @@ ipcMain.handle("browser:back", () => currentView()?.webContents.navigationHistor
 ipcMain.handle("browser:forward", () => currentView()?.webContents.navigationHistory.goForward());
 ipcMain.handle("browser:reload", () => currentView()?.webContents.reload());
 ipcMain.handle("browser:home", () => currentView()?.webContents.loadURL("https://www.google.com"));
+ipcMain.handle("browser:find", (_event, text: string) => { if (typeof text !== "string" || !text.trim()) { currentView()?.webContents.stopFindInPage("clearSelection"); return; } currentView()?.webContents.findInPage(text.slice(0, 200)); });
+ipcMain.handle("browser:find-stop", () => currentView()?.webContents.stopFindInPage("clearSelection"));
+ipcMain.handle("browser:zoom", (_event, factor: number) => { if (!Number.isFinite(factor)) return; const wc = currentView()?.webContents; if (wc) wc.setZoomFactor(Math.max(0.5, Math.min(2, factor))); });
+ipcMain.handle("browser:zoom-get", () => currentView()?.webContents.getZoomFactor() ?? 1);
+ipcMain.handle("browser:devtools", () => currentView()?.webContents.toggleDevTools());
+ipcMain.handle("browser:print", () => currentView()?.webContents.print({ printBackground: true }));
+ipcMain.handle("browser:mute", (_event, muted: boolean) => currentView()?.webContents.setAudioMuted(Boolean(muted)));
+ipcMain.handle("browser:duplicate", () => { const wc = currentView()?.webContents; return createTab(wc?.getURL() || "https://www.google.com"); });
+ipcMain.handle("browser:save-page", async () => { const wc = currentView()?.webContents; if (!wc || !win) return false; const result = await dialog.showSaveDialog(win, { defaultPath: (wc.getTitle() || "page").replace(/[\\/:*?"<>|]/g, "_") + ".html", filters: [{ name: "Web page", extensions: ["html"] }] }); if (result.canceled || !result.filePath) return false; await wc.savePage(result.filePath, "HTMLComplete"); return true; });
+ipcMain.handle("browser:fullscreen", () => { if (win) win.setFullScreen(!win.isFullScreen()); return win?.isFullScreen() ?? false; });
 ipcMain.handle("browser:bounds", (_event, bounds) => {
   if (!bounds || !["x", "y", "width", "height"].every(k => Number.isFinite(bounds[k]))) return;
   chromeHeight = Math.max(70, Math.min(240, bounds.y));
