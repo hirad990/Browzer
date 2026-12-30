@@ -11,6 +11,16 @@ declare global {
       forward(): Promise<void>;
       reload(): Promise<void>;
       home(): Promise<void>;
+      find(text: string): Promise<void>;
+      stopFind(): Promise<void>;
+      zoom(factor: number): Promise<void>;
+      getZoom(): Promise<number>;
+      devtools(): Promise<void>;
+      print(): Promise<void>;
+      mute(muted: boolean): Promise<void>;
+      duplicateTab(): Promise<number>;
+      savePage(): Promise<boolean>;
+      fullscreen(): Promise<boolean>;
       setBounds(bounds: { x: number; y: number; width: number; height: number }): Promise<void>;
       newTab(url?: string): Promise<number>;
       activateTab(id: number): Promise<void>;
