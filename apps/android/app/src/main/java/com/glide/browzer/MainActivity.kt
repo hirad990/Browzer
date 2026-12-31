@@ -3,6 +3,7 @@ package com.glide.browzer
 import android.annotation.SuppressLint
 import android.app.DownloadManager
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -183,9 +184,65 @@ class MainActivity : AppCompatActivity() {
             when (choice) {
                 0 -> showSavedItems(bookmarks, true)
                 1 -> showSavedItems(history, false)
-                2 -> Toast.makeText(this, "Completed files are in Downloads", Toast.LENGTH_LONG).show()
+                2 -> showDownloads()
             }
         }.setNeutralButton("Clear history") { _, _ -> prefs.edit().putString("history", "[]").apply() }.show()
+    }
+
+    private fun showDownloads() {
+        val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+        val cursor = manager.query(DownloadManager.Query().setFilterByStatus(
+            DownloadManager.STATUS_PENDING or DownloadManager.STATUS_RUNNING or
+                DownloadManager.STATUS_PAUSED or DownloadManager.STATUS_SUCCESSFUL or
+                DownloadManager.STATUS_FAILED
+        ))
+        val entries = mutableListOf<Triple<Long, String, Int>>()
+        cursor.use {
+            val idColumn = it.getColumnIndexOrThrow(DownloadManager.COLUMN_ID)
+            val titleColumn = it.getColumnIndexOrThrow(DownloadManager.COLUMN_TITLE)
+            val statusColumn = it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)
+            while (it.moveToNext()) {
+                entries.add(Triple(it.getLong(idColumn), it.getString(titleColumn) ?: "Download", it.getInt(statusColumn)))
+            }
+        }
+        if (entries.isEmpty()) {
+            AlertDialog.Builder(this).setTitle("Downloads").setMessage("No downloads yet.")
+                .setPositiveButton("OK", null).show()
+            return
+        }
+        val labels = entries.map { (_, title, status) ->
+            val state = when (status) {
+                DownloadManager.STATUS_SUCCESSFUL -> "Completed"
+                DownloadManager.STATUS_FAILED -> "Failed"
+                DownloadManager.STATUS_PAUSED -> "Paused"
+                DownloadManager.STATUS_RUNNING -> "Downloading"
+                else -> "Waiting"
+            }
+            "$title  ·  $state"
+        }
+        AlertDialog.Builder(this).setTitle("Downloads").setItems(labels.toTypedArray()) { _, index ->
+            val (downloadId, title, status) = entries[index]
+            if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                val uri = manager.getUriForDownloadedFile(downloadId)
+                if (uri == null) {
+                    Toast.makeText(this, "Downloaded file is unavailable", Toast.LENGTH_SHORT).show()
+                } else {
+                    try {
+                        val mime = manager.getMimeTypeForDownloadedFile(downloadId) ?: "*/*"
+                        startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                    } catch (_: Exception) {
+                        Toast.makeText(this, "No app can open this file", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            } else {
+                AlertDialog.Builder(this).setTitle(title)
+                    .setMessage("Remove this download from the download manager?")
+                    .setNegativeButton("Keep", null)
+                    .setPositiveButton("Remove") { _, _ -> manager.remove(downloadId); showDownloads() }
+                    .show()
+            }
+        }.setNegativeButton("Close", null).show()
     }
 
     private fun showSavedItems(data: JSONArray, isBookmark: Boolean) {
